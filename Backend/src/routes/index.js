@@ -1,11 +1,14 @@
 const { Router } = require('express');
-const healthRoutes = require('../modules/health/health.routes');
+const { createHealthRouter } = require('../modules/health/health.routes');
+const { createAuthRouter } = require('../modules/auth/auth.routes');
 
-const router = Router();
+function createApiRouter({ authService, checkDb }) {
+  const router = Router();
 
-router.use('/health', healthRoutes);
-// Mount feature modules here as you build them:
-// router.use('/auth', require('../modules/auth/auth.routes'));
-// router.use('/users', require('../modules/users/users.routes'));
+  router.use('/health', createHealthRouter(checkDb));
+  router.use('/auth', createAuthRouter(authService));
 
-module.exports = router;
+  return router;
+}
+
+module.exports = { createApiRouter };
