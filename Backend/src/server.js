@@ -1,8 +1,10 @@
 const env = require('./config/env');
-const app = require('./app');
+const { createApp } = require('./app');
 const { checkDbConnection, closeDb } = require('./config/db');
 
 async function start() {
+  const app = createApp({ checkDb: checkDbConnection });
+
   try {
     await checkDbConnection();
     console.log('Connected to PostgreSQL');

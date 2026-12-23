@@ -1,26 +1,41 @@
 const express = require('express');
 const cors = require('cors');
 const env = require('./config/env');
-const apiRoutes = require('./routes');
+const { createApiRouter } = require('./routes');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
+const { createAuthService } = require('./modules/auth/auth.service');
 
-const app = express();
+function createApp(overrides = {}) {
+  const app = express();
 
-// After installing helmet & morgan, enable them here:
-// app.use(helmet());
-// app.use(morgan('dev'));
+  const authRepository = overrides.authRepository || require('./modules/auth/auth.repository');
+  const authService =
+    overrides.authService ||
+    createAuthService({
+      authRepository,
+      tokenSigner: overrides.tokenSigner,
+    });
 
-app.use(
-  cors({
-    origin: env.CORS_ORIGIN,
-    credentials: true,
-  }),
-);
-app.use(express.json());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN,
+      credentials: true,
+    }),
+  );
+  app.use(express.json());
 
-app.use('/api/v1', apiRoutes);
+  app.use(
+    '/api',
+    createApiRouter({
+      authService,
+      checkDb: overrides.checkDb,
+    }),
+  );
 
-app.use(notFoundHandler);
-app.use(errorHandler);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
-module.exports = app;
+  return app;
+}
+
+module.exports = { createApp };

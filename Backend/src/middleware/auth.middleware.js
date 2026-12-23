@@ -20,6 +20,23 @@ function requireAuth(req, _res, next) {
   }
 }
 
+function requireRole(...allowedRoles) {
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+
+    const userRoles = Array.isArray(req.user.roles) ? req.user.roles : [];
+    const hasRole = allowedRoles.some((role) => userRoles.includes(role));
+    if (!hasRole) {
+      return next(ApiError.forbidden('Insufficient role permissions'));
+    }
+
+    return next();
+  };
+}
+
 module.exports = {
   requireAuth,
+  requireRole,
 };
