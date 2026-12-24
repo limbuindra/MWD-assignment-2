@@ -1,121 +1,147 @@
-import { useState } from 'react'
-import heroImg from '../assets/hero.png'
-import reactLogo from '../assets/react.svg'
-import viteLogo from '../assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../lib/api'
 import '../styles/App.css'
 
+const TOKEN_STORAGE_KEY = 'auth_token'
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [health, setHealth] = useState({ state: 'checking', message: 'Checking API...' })
+  const [email, setEmail] = useState('field.engineer@example.com')
+  const [password, setPassword] = useState('Password123!')
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY) || '')
+  const [user, setUser] = useState(null)
+  const [authError, setAuthError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    async function checkHealth() {
+      try {
+        const data = await apiRequest('/health')
+        if (!active) return
+        setHealth({
+          state: 'ok',
+          message: `API: ${data.status} | DB: ${data.database}`,
+        })
+      } catch (err) {
+        if (!active) return
+        setHealth({
+          state: 'error',
+          message: err.message || 'Backend unreachable',
+        })
+      }
+    }
+
+    checkHealth()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!token) {
+      return
+    }
+
+    let active = true
+    async function loadMe() {
+      try {
+        const data = await apiRequest('/auth/me', { token })
+        if (!active) return
+        setUser(data.user)
+        setAuthError('')
+      } catch (err) {
+        if (!active) return
+        localStorage.removeItem(TOKEN_STORAGE_KEY)
+        setToken('')
+        setUser(null)
+        setAuthError(err.message || 'Session expired')
+      }
+    }
+
+    loadMe()
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  async function handleLogin(event) {
+    event.preventDefault()
+    setAuthError('')
+    setSubmitting(true)
+
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+      })
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.token)
+      setToken(data.token)
+      setUser(data.user)
+    } catch (err) {
+      setAuthError(err.message || 'Login failed')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    setToken('')
+    setUser(null)
+    setAuthError('')
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+    <main className="app-container">
+      <h1>Identity &amp; Access Portal</h1>
+
+      <section className={`status-banner status-${health.state}`}>
+        <strong>System Status:</strong> {health.message}
       </section>
 
-      <div className="ticks"></div>
+      {user ? (
+        <section className="card">
+          <h2>Signed In</h2>
+          <p><strong>Name:</strong> {user.fullName}</p>
+          <p><strong>Email:</strong> {user.email}</p>
+          <p><strong>Status:</strong> {user.accountStatus}</p>
+          <p><strong>Roles:</strong> {user.roleNames?.join(', ') || user.roles?.join(', ')}</p>
+          <button type="button" onClick={handleLogout}>
+            Sign Out
+          </button>
+        </section>
+      ) : (
+        <form className="card" onSubmit={handleLogin}>
+          <h2>Phase 1 Sign In</h2>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+
+          {authError ? <p className="error-text">{authError}</p> : null}
+
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+      )}
+    </main>
   )
 }
 
