@@ -1,51 +1,109 @@
-const { query } = require('../../config/db');
+const crypto = require('node:crypto');
+const { get, all, run, transaction } = require('../../config/db');
 
-function mapUserRow(row, includePasswordHash = false) {
+function attachRoles(userRow, includePasswordHash = false) {
+  if (!userRow) return null;
+
+  const roleRows = all(
+    `SELECT r.code, r.name
+     FROM user_roles ur
+     JOIN roles r ON r.id = ur.role_id
+     WHERE ur.user_id = ?
+     ORDER BY r.code ASC`,
+    [userRow.id],
+  );
+
   const user = {
-    id: row.id,
-    email: row.email,
-    fullName: row.full_name,
-    accountStatus: row.account_status,
-    roles: Array.isArray(row.role_codes) ? row.role_codes.filter(Boolean) : [],
-    roleNames: Array.isArray(row.role_names) ? row.role_names.filter(Boolean) : [],
+    id: userRow.id,
+    email: userRow.email,
+    fullName: userRow.full_name,
+    accountStatus: userRow.account_status,
+    roles: roleRows.map((r) => r.code),
+    roleNames: roleRows.map((r) => r.name),
   };
+
   if (includePasswordHash) {
-    user.passwordHash = row.password_hash;
+    user.passwordHash = userRow.password_hash;
   }
+
   return user;
 }
 
 async function findUserByEmailWithRoles(email) {
-  const { rows } = await query(
-    `SELECT u.id, u.email, u.full_name, u.password_hash, u.account_status,
-            COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes,
-            COALESCE(array_agg(r.name ORDER BY r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS role_names
-     FROM users u
-     LEFT JOIN user_roles ur ON ur.user_id = u.id
-     LEFT JOIN roles r ON r.id = ur.role_id
-     WHERE LOWER(u.email) = LOWER($1)
-     GROUP BY u.id`,
+  const row = get(
+    `SELECT id, email, full_name, password_hash, account_status
+     FROM users
+     WHERE LOWER(email) = LOWER(?)`,
     [email],
   );
-  return rows[0] ? mapUserRow(rows[0], true) : null;
+  return attachRoles(row, true);
 }
 
 async function findUserByIdWithRoles(userId) {
-  const { rows } = await query(
-    `SELECT u.id, u.email, u.full_name, u.account_status,
-            COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS role_codes,
-            COALESCE(array_agg(r.name ORDER BY r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS role_names
-     FROM users u
-     LEFT JOIN user_roles ur ON ur.user_id = u.id
-     LEFT JOIN roles r ON r.id = ur.role_id
-     WHERE u.id = $1
-     GROUP BY u.id`,
+  const row = get(
+    `SELECT id, email, full_name, account_status
+     FROM users
+     WHERE id = ?`,
     [userId],
   );
-  return rows[0] ? mapUserRow(rows[0], false) : null;
+  return attachRoles(row, false);
+}
+
+async function createUserWithRole({ email, fullName, passwordHash, roleCode = 'FIELD_ENGINEER' }) {
+  return transaction(() => {
+    const roleRow = get('SELECT id, code, name FROM roles WHERE code = ?', [roleCode]);
+    if (!roleRow) {
+      const err = new Error(`Role not found: ${roleCode}`);
+      err.code = 'ROLE_NOT_FOUND';
+      throw err;
+    }
+
+    const userId = crypto.randomUUID();
+    const normalizedEmail = email.toLowerCase();
+
+    run(
+      `INSERT INTO users (id, email, full_name, password_hash, account_status)
+       VALUES (?, ?, ?, ?, 'ACTIVE')`,
+      [userId, normalizedEmail, fullName, passwordHash],
+    );
+
+    run('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [userId, roleRow.id]);
+
+    run(
+      `INSERT INTO external_identities (id, user_id, provider, external_subject_id, metadata)
+       VALUES (?, ?, 'HR', ?, ?)`,
+      [crypto.randomUUID(), userId, `SIGNUP-${userId.slice(0, 8)}`, JSON.stringify({ simulated: true })],
+    );
+
+    run(
+      `INSERT INTO authority_statements
+         (id, user_id, source, project_id, client_id, status, can_view, can_reuse, statement_data)
+       VALUES (?, ?, 'HR', NULL, NULL, 'ACTIVE', 1, 1, ?)`,
+      [crypto.randomUUID(), userId, JSON.stringify({ employmentType: 'EMPLOYEE', simulated: true })],
+    );
+
+    return {
+      id: userId,
+      email: normalizedEmail,
+      fullName,
+      accountStatus: 'ACTIVE',
+      roles: [roleRow.code],
+      roleNames: [roleRow.name],
+    };
+  });
+}
+
+async function listRoles() {
+  return all(
+    `SELECT code, name, description
+     FROM roles
+     ORDER BY name ASC`,
+  );
 }
 
 module.exports = {
   findUserByEmailWithRoles,
   findUserByIdWithRoles,
+  createUserWithRole,
+  listRoles,
 };

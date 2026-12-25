@@ -1,27 +1,27 @@
--- Phase 1 (Step 1): Users and Roles for Authentication (FR01)
+-- Phase 1 (SQLite3): Users and Roles for Authentication (FR01)
 
 CREATE TABLE IF NOT EXISTS roles (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  code VARCHAR(64) NOT NULL UNIQUE,
-  name VARCHAR(100) NOT NULL UNIQUE,
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL UNIQUE,
   description TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email VARCHAR(255) NOT NULL UNIQUE,
-  full_name VARCHAR(150) NOT NULL,
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  full_name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
-  account_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+  account_status TEXT NOT NULL DEFAULT 'ACTIVE'
     CHECK (account_status IN ('ACTIVE', 'SUSPENDED', 'DISABLED')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS user_roles (
-  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role_id UUID NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
-  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role_id TEXT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+  assigned_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, role_id)
 );
