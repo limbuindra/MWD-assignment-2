@@ -1,7 +1,7 @@
 .app-container {
-  max-width: 520px;
+  max-width: 720px;
   width: 100%;
-  margin: 48px auto;
+  margin: 40px auto;
   padding: 0 20px;
   text-align: left;
   box-sizing: border-box;
@@ -37,13 +37,21 @@
   flex-direction: column;
   gap: 12px;
   padding: 24px;
+  margin-bottom: 20px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--bg);
 }
 
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
 .card h2 {
-  margin: 0 0 4px;
+  margin: 0;
 }
 
 .card label {
@@ -51,7 +59,8 @@
   font-weight: 500;
 }
 
-.card input {
+.card input,
+.card select {
   padding: 10px 12px;
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -61,13 +70,12 @@
 }
 
 .card button {
-  margin-top: 8px;
   padding: 10px 16px;
   border-radius: 6px;
   border: none;
   background: var(--accent);
   color: #fff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -77,7 +85,87 @@
   cursor: not-allowed;
 }
 
+.btn-secondary {
+  background: #4b5563 !important;
+}
+
+.btn-small {
+  padding: 6px 12px !important;
+  flex-shrink: 0;
+}
+
+.role-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.role-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.endpoint-code {
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.role-desc {
+  font-size: 12px;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+.result-allow {
+  font-size: 13px;
+  color: #16a34a;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.result-deny {
+  font-size: 13px;
+  color: #dc2626;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
 .error-text {
   color: #dc2626;
   font-size: 14px;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inline-form input {
+  flex: 1 1 180px;
+}
+
+.result-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.result-box.allow {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.result-box.deny {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
 }
