@@ -1,0 +1,98 @@
+/**
+ * Single Role-Permission Map for Asterion Nexus (FR01, UC12).
+ * Roles are stored as data in PostgreSQL (`roles` + `user_roles`);
+ * this config maps role codes to granular permissions with no separate
+ * auth code per role.
+ */
+const ROLE_PERMISSION_MAP = Object.freeze({
+  FIELD_ENGINEER: [
+    'knowledge:view',
+    'knowledge:create',
+    'inspection:create',
+    'inspection:view',
+    'booking:create',
+  ],
+  PROJECT_MANAGER: [
+    'knowledge:view',
+    'knowledge:create',
+    'knowledge:reuse',
+    'booking:create',
+    'booking:manage',
+    'project:manage',
+    'inspection:view',
+  ],
+  KNOWLEDGE_AUTHOR: [
+    'knowledge:view',
+    'knowledge:create',
+    'knowledge:edit',
+    'knowledge:reuse',
+  ],
+  REVIEWER: [
+    'knowledge:view',
+    'knowledge:review',
+    'inspection:view',
+  ],
+  KNOWLEDGE_STEWARD: [
+    'knowledge:view',
+    'knowledge:create',
+    'knowledge:edit',
+    'knowledge:review',
+    'knowledge:publish',
+    'knowledge:reuse',
+    'knowledge:curate',
+  ],
+  SPECIALIST: [
+    'knowledge:view',
+    'knowledge:review',
+    'inspection:sign',
+    'booking:view',
+    'booking:accept',
+  ],
+  PARTNER_USER: [
+    'knowledge:view',
+    'booking:view',
+  ],
+  CLIENT_REPRESENTATIVE: [
+    'knowledge:view',
+    'inspection:view',
+    'client:authorise',
+  ],
+  SECURITY_ADMINISTRATOR: [
+    'knowledge:view',
+    'identity:inspect',
+    'identity:suspend',
+    'audit:read',
+  ],
+  DIRECTOR: [
+    'knowledge:view',
+    'knowledge:reuse',
+    'project:view',
+    'booking:view',
+    'inspection:view',
+    'report:executive',
+  ],
+});
+
+function getPermissionsForRoles(roleCodes = []) {
+  const perms = new Set();
+  for (const code of roleCodes) {
+    const rolePerms = ROLE_PERMISSION_MAP[code];
+    if (Array.isArray(rolePerms)) {
+      for (const perm of rolePerms) {
+        perms.add(perm);
+      }
+    }
+  }
+  return Array.from(perms).sort();
+}
+
+function hasAnyPermission(roleCodes, requiredPermissions = []) {
+  const effective = new Set(getPermissionsForRoles(roleCodes));
+  return requiredPermissions.some((perm) => effective.has(perm));
+}
+
+module.exports = {
+  ROLE_PERMISSION_MAP,
+  getPermissionsForRoles,
+  hasAnyPermission,
+};

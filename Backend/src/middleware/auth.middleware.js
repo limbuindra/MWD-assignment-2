@@ -1,5 +1,6 @@
 const ApiError = require('../utils/ApiError');
 const { verifyToken } = require('../utils/jwt');
+const { getPermissionsForRoles, hasAnyPermission } = require('../config/permissions');
 
 function requireAuth(req, _res, next) {
   const header = req.headers.authorization;
@@ -29,7 +30,32 @@ function requireRole(...allowedRoles) {
     const userRoles = Array.isArray(req.user.roles) ? req.user.roles : [];
     const hasRole = allowedRoles.some((role) => userRoles.includes(role));
     if (!hasRole) {
-      return next(ApiError.forbidden('Insufficient role permissions'));
+      return next(
+        ApiError.forbidden('Insufficient role permissions', {
+          requiredRoles: allowedRoles,
+          userRoles,
+        }),
+      );
+    }
+
+    return next();
+  };
+}
+
+function requirePermission(...requiredPermissions) {
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+
+    const userRoles = Array.isArray(req.user.roles) ? req.user.roles : [];
+    if (!hasAnyPermission(userRoles, requiredPermissions)) {
+      return next(
+        ApiError.forbidden('Insufficient permissions', {
+          requiredPermissions,
+          userPermissions: getPermissionsForRoles(userRoles),
+        }),
+      );
     }
 
     return next();
@@ -39,4 +65,5 @@ function requireRole(...allowedRoles) {
 module.exports = {
   requireAuth,
   requireRole,
+  requirePermission,
 };

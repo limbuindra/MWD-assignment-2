@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { checkDbConnection } = require('../../config/db');
+const { checkDbConnection, formatDbError } = require('../../config/db');
 
 function createHealthRouter(checkDb = checkDbConnection) {
   const router = Router();
@@ -11,7 +11,8 @@ function createHealthRouter(checkDb = checkDbConnection) {
         status: 'ok',
         database: 'connected',
       });
-    } catch (_err) {
+    } catch (err) {
+      console.error('Health check DB error:', formatDbError(err));
       return res.status(503).json({
         status: 'error',
         database: 'disconnected',
