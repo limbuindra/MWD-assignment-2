@@ -11,22 +11,24 @@ const {
 } = require('../modules/bookings/bookings.routes');
 const { createInspectionsRouter } = require('../modules/inspections/inspections.routes');
 const { createEvidenceRouter } = require('../modules/evidence/evidence.routes');
+const { createAccessGuard } = require('../modules/identity/accessGuard');
 const { createReportsRouter } = require('../modules/reports/reports.routes');
 
 function createApiRouter({ authService, identityService, auditService, checkDb }) {
   const router = Router();
+  const guard = createAccessGuard(identityService);
 
   router.use('/health', createHealthRouter(checkDb));
   router.use('/auth', createAuthRouter(authService));
   router.use('/roles', createRolesRouter());
   router.use('/identity', createIdentityRouter(identityService));
   router.use('/audit', createAuditRouter(auditService));
-  router.use('/knowledge', createKnowledgeRouter(auditService));
-  router.use('/specialists', createSpecialistsRouter());
-  router.use('/bookings', createBookingsRouter(auditService));
-  router.use('/inspections', createInspectionsRouter(auditService));
-  router.use('/evidence', createEvidenceRouter());
-  router.use('/reports', createReportsRouter());
+  router.use('/knowledge', createKnowledgeRouter(auditService, guard));
+  router.use('/specialists', createSpecialistsRouter(auditService, guard));
+  router.use('/bookings', createBookingsRouter(auditService, guard));
+  router.use('/inspections', createInspectionsRouter(auditService, guard));
+  router.use('/evidence', createEvidenceRouter(guard));
+  router.use('/reports', createReportsRouter(auditService));
 
   return router;
 }

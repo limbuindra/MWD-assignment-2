@@ -35,8 +35,8 @@ async function start() {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`${signal} received, shutting down gracefully...`);
-    server.close(async () => {
-      await closeDb().catch(() => {});
+    server.close(() => {
+      closeDb();
       if (signal === 'SIGUSR2') {
         process.kill(process.pid, 'SIGUSR2');
       } else {
