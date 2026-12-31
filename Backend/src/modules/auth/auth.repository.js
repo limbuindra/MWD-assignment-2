@@ -1,5 +1,8 @@
 const crypto = require('node:crypto');
 const { get, all, run, transaction } = require('../../config/db');
+const { setAffiliation } = require('../identity/organisation.repository');
+
+const EXTERNAL_ROLES = ['PARTNER_USER', 'CLIENT_REPRESENTATIVE'];
 
 function attachRoles(userRow, includePasswordHash = false) {
   if (!userRow) return null;
@@ -81,6 +84,11 @@ async function createUserWithRole({ email, fullName, passwordHash, roleCode = 'F
        VALUES (?, ?, 'HR', NULL, NULL, 'ACTIVE', 1, 1, ?)`,
       [crypto.randomUUID(), userId, JSON.stringify({ employmentType: 'EMPLOYEE', simulated: true })],
     );
+
+    // Affiliation carries ownership rights, so outside organisations are set by an administrator.
+    if (!EXTERNAL_ROLES.includes(roleRow.code)) {
+      setAffiliation({ userId, organisationId: 'ORG-ASTERION', role: roleRow.name });
+    }
 
     return {
       id: userId,

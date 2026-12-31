@@ -81,7 +81,7 @@ async function listAuditLogs({
   const rows = all(
     `SELECT * FROM audit_log
      ${whereClause}
-     ORDER BY created_at DESC
+     ORDER BY created_at DESC, rowid DESC
      LIMIT ? OFFSET ?`,
     [...params, limit, offset],
   );

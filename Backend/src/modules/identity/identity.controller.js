@@ -84,6 +84,53 @@ function createIdentityController(identityService) {
 
       return res.status(201).json({ suspension });
     },
+
+    async liftSuspension(req, res) {
+      const suspension = await identityService.liftSuspension({
+        actor: req.user,
+        suspensionId: req.validated.params.id,
+        reason: req.validated.body.reason,
+        requestContext: getRequestContext(req),
+      });
+      return res.status(200).json({ suspension });
+    },
+
+    async listUsers(_req, res) {
+      const users = await identityService.listUsers();
+      return res.status(200).json({ totalCount: users.length, items: users });
+    },
+
+    async myScopes(req, res) {
+      return res.status(200).json(await identityService.listScopes(req.user.sub));
+    },
+
+    async offices(_req, res) {
+      return res.status(200).json({ items: identityService.listOffices() });
+    },
+
+    async directory(_req, res) {
+      return res.status(200).json(identityService.directory());
+    },
+
+    async setAffiliation(req, res) {
+      const affiliation = await identityService.setAffiliation({
+        actor: req.user,
+        userId: req.validated.params.id,
+        ...req.validated.body,
+        requestContext: getRequestContext(req),
+      });
+      return res.status(200).json({ affiliation });
+    },
+
+    async setAuthority(req, res) {
+      const statement = await identityService.setAuthority({
+        actor: req.user,
+        userId: req.validated.params.id,
+        ...req.validated.body,
+        requestContext: getRequestContext(req),
+      });
+      return res.status(200).json({ statement });
+    },
   };
 }
 

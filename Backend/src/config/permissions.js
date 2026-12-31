@@ -1,6 +1,6 @@
 /**
  * Single Role-Permission Map for Asterion Nexus (FR01, UC12).
- * Roles are stored as data in PostgreSQL (`roles` + `user_roles`);
+ * Roles are stored as data in SQLite (`roles` + `user_roles`);
  * this config maps role codes to granular permissions with no separate
  * auth code per role.
  */
@@ -10,6 +10,7 @@ const ROLE_PERMISSION_MAP = Object.freeze({
     'knowledge:create',
     'inspection:create',
     'inspection:view',
+    'inspection:sign',
     'booking:create',
   ],
   PROJECT_MANAGER: [
@@ -20,6 +21,7 @@ const ROLE_PERMISSION_MAP = Object.freeze({
     'booking:manage',
     'project:manage',
     'inspection:view',
+    'report:executive',
   ],
   KNOWLEDGE_AUTHOR: [
     'knowledge:view',
@@ -40,6 +42,8 @@ const ROLE_PERMISSION_MAP = Object.freeze({
     'knowledge:publish',
     'knowledge:reuse',
     'knowledge:curate',
+    'knowledge:withdraw',
+    'report:executive',
   ],
   SPECIALIST: [
     'knowledge:view',
@@ -47,14 +51,17 @@ const ROLE_PERMISSION_MAP = Object.freeze({
     'inspection:sign',
     'booking:view',
     'booking:accept',
+    'specialist:maintain',
   ],
   PARTNER_USER: [
     'knowledge:view',
+    'knowledge:withdraw',
     'booking:view',
   ],
   CLIENT_REPRESENTATIVE: [
     'knowledge:view',
     'inspection:view',
+    'inspection:sign',
     'client:authorise',
   ],
   SECURITY_ADMINISTRATOR: [
