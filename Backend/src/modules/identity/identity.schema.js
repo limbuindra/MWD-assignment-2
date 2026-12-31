@@ -80,9 +80,41 @@ const isolatedResourcesSchema = z.object({
   params: z.any().optional(),
 });
 
+const liftSuspensionSchema = z.object({
+  params: z.object({ id: z.string().trim().min(1) }),
+  body: z.object({ reason: z.string().trim().min(3).max(500) }),
+  query: z.any().optional(),
+});
+
+const setAuthoritySchema = z.object({
+  params: z.object({ id: z.string().trim().min(1) }),
+  body: z.object({
+    source: z.enum([
+      AUTHORITY_SOURCES.PROJECT_SYSTEM,
+      AUTHORITY_SOURCES.CLIENT_AUTHORISATION_LIST,
+    ]),
+    scopeId: z.string().trim().toUpperCase().min(1).max(64),
+    status: z.enum(['ACTIVE', 'REVOKED']),
+    canReuse: z.boolean().default(false),
+  }),
+  query: z.any().optional(),
+});
+
+const setAffiliationSchema = z.object({
+  params: z.object({ id: z.string().trim().min(1) }),
+  body: z.object({
+    organisationId: z.string().trim().min(1).max(64),
+    role: z.string().trim().min(2).max(100),
+  }),
+  query: z.any().optional(),
+});
+
 module.exports = {
+  setAffiliationSchema,
   accessCheckSchema,
   verifyAuthoritySchema,
   suspendSchema,
   isolatedResourcesSchema,
+  liftSuspensionSchema,
+  setAuthoritySchema,
 };

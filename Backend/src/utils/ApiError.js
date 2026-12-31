@@ -23,8 +23,8 @@ class ApiError extends Error {
     return new ApiError(404, message);
   }
 
-  static conflict(message = 'Resource conflict') {
-    return new ApiError(409, message);
+  static conflict(message = 'Resource conflict', details = null) {
+    return new ApiError(409, message, details);
   }
 }
 

@@ -355,6 +355,9 @@ function createIdentityService({
     expiresAt = null,
     requestContext = {},
   }) {
+    if (userId === actor.sub) {
+      throw ApiError.forbidden('You cannot suspend your own account');
+    }
     const targetUser = await identityRepository.findUserById(userId);
     if (!targetUser) {
       throw ApiError.notFound('Target user not found');
@@ -386,11 +389,149 @@ function createIdentityService({
     return suspension;
   }
 
+  async function liftSuspension({ actor, suspensionId, reason, requestContext = {} }) {
+    const existing = await identityRepository.findSuspensionById(suspensionId);
+    if (!existing) throw ApiError.notFound('Suspension not found');
+    if (existing.userId === actor.sub) {
+      throw ApiError.forbidden('You cannot lift your own suspension');
+    }
+    if (existing.status !== 'ACTIVE') throw ApiError.conflict('Suspension is already lifted');
+
+    const suspension = await identityRepository.liftSuspension(suspensionId);
+    await auditService?.record({
+      eventType: 'SUSPENSION_LIFTED',
+      actorUserId: actor.sub,
+      subjectUserId: existing.userId,
+      outcome: 'SUCCESS',
+      resource: buildResourceLabel(existing),
+      ipAddress: requestContext.ipAddress,
+      userAgent: requestContext.userAgent,
+      metadata: { suspensionId, scopeType: existing.scopeType, reason },
+    });
+    return suspension;
+  }
+
+  // Absent when a test supplies its own repository.
+  const organisations = identityRepository.organisations;
+
+  /** Projects and clients the user may currently act on, for scope pickers. */
+  async function listScopes(userId) {
+    const statements = await identityRepository.listAuthorityStatements(userId);
+    const projects = [];
+    const clients = [];
+    for (const s of statements) {
+      if (s.source === AUTHORITY_SOURCES.HR) continue;
+      const isProject = s.source === AUTHORITY_SOURCES.PROJECT_SYSTEM;
+      const decision = await evaluateAccess({
+        subjectUserId: userId,
+        projectId: isProject ? s.projectId : null,
+        clientId: isProject ? null : s.clientId,
+        recordAudit: false,
+      });
+      if (!decision.canView) continue;
+      if (isProject) {
+        projects.push({
+          id: s.projectId,
+          name: organisations?.findProject(s.projectId)?.name || s.projectId,
+          role: s.statementData.projectRole || null,
+        });
+      } else {
+        clients.push({
+          id: s.clientId,
+          name: organisations?.findOrganisation(s.clientId)?.name || s.clientId,
+          canReuse: decision.canReuse,
+        });
+      }
+    }
+    return { projects, clients, affiliation: organisations?.findAffiliation(userId) || null };
+  }
+
+  async function setAuthority({
+    actor,
+    userId,
+    source,
+    scopeId,
+    status,
+    canReuse,
+    requestContext = {},
+  }) {
+    if (userId === actor.sub) {
+      throw ApiError.forbidden('You cannot change your own access');
+    }
+    if (!(await identityRepository.findUserById(userId))) {
+      throw ApiError.notFound('User not found');
+    }
+
+    const isProject = source === AUTHORITY_SOURCES.PROJECT_SYSTEM;
+    if (organisations) {
+      const known = isProject
+        ? organisations.findProject(scopeId)
+        : organisations.findOrganisation(scopeId)?.kind === 'CLIENT';
+      if (!known) throw ApiError.notFound(`${isProject ? 'Project' : 'Client'} ${scopeId} not found`);
+    }
+    const projectId = isProject ? scopeId : null;
+    const clientId = isProject ? null : scopeId;
+    const statement = await identityRepository.setAuthorityStatement({
+      userId,
+      source,
+      projectId,
+      clientId,
+      status,
+      canReuse,
+    });
+    await auditService?.record({
+      eventType: 'AUTHORITY_UPDATED',
+      actorUserId: actor.sub,
+      subjectUserId: userId,
+      outcome: 'SUCCESS',
+      resource: buildResourceLabel({ projectId, clientId }),
+      ipAddress: requestContext.ipAddress,
+      userAgent: requestContext.userAgent,
+      metadata: { source, status, canReuse },
+    });
+    return statement;
+  }
+
+  async function setAffiliation({ actor, userId, organisationId, role, requestContext = {} }) {
+    if (userId === actor.sub) {
+      throw ApiError.forbidden('You cannot change your own organisation');
+    }
+    if (!(await identityRepository.findUserById(userId))) {
+      throw ApiError.notFound('User not found');
+    }
+    if (!organisations.findOrganisation(organisationId)) {
+      throw ApiError.notFound('Organisation not found');
+    }
+    const previous = organisations.findAffiliation(userId);
+    const affiliation = organisations.changeAffiliation({ userId, organisationId, role });
+    await auditService?.record({
+      eventType: 'AFFILIATION_CHANGED',
+      actorUserId: actor.sub,
+      subjectUserId: userId,
+      outcome: 'SUCCESS',
+      resource: `organisation:${organisationId}`,
+      ipAddress: requestContext.ipAddress,
+      userAgent: requestContext.userAgent,
+      metadata: { previousOrganisationId: previous?.organisationId || null, role },
+    });
+    return affiliation;
+  }
+
   return {
     evaluateAccess,
     listIsolatedResources,
+    setAffiliation,
+    listOffices: () => organisations.listOffices(),
+    directory: () => ({
+      organisations: organisations.listOrganisations(),
+      projects: organisations.listProjects(),
+    }),
     verifyAuthorities,
     suspend,
+    liftSuspension,
+    listScopes,
+    setAuthority,
+    listUsers: () => identityRepository.listUsers(),
   };
 }
 

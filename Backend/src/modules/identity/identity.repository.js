@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { get, all, run } = require('../../config/db');
+const organisations = require('./organisation.repository');
 
 function parseJson(value, fallback = {}) {
   if (!value) return fallback;
@@ -146,7 +147,86 @@ async function createSuspension({
   return mapSuspensionRow(row);
 }
 
+async function findSuspensionById(id) {
+  const row = get('SELECT * FROM suspensions WHERE id = ?', [id]);
+  return row ? mapSuspensionRow(row) : null;
+}
+
+async function liftSuspension(id) {
+  run(`UPDATE suspensions SET status = 'LIFTED' WHERE id = ?`, [id]);
+  return findSuspensionById(id);
+}
+
+async function listAuthorityStatements(userId) {
+  return all(
+    `SELECT * FROM authority_statements
+     WHERE user_id = ?
+     ORDER BY source, project_id, client_id`,
+    [userId],
+  ).map(mapStatementRow);
+}
+
+async function setAuthorityStatement({ userId, source, projectId, clientId, status, canReuse }) {
+  const existing = await findAuthorityStatement({ userId, source, projectId, clientId });
+  const active = status === 'ACTIVE' ? 1 : 0;
+  // Project membership always carries reuse; client reuse is granted separately (A22).
+  const reuse = active && (source === 'PROJECT_SYSTEM' || canReuse) ? 1 : 0;
+
+  if (existing) {
+    run(
+      `UPDATE authority_statements
+       SET status = ?, can_view = ?, can_reuse = ?, expires_at = NULL, updated_at = datetime('now')
+       WHERE id = ?`,
+      [status, active, reuse, existing.id],
+    );
+  } else {
+    run(
+      `INSERT INTO authority_statements
+         (id, user_id, source, project_id, client_id, status, can_view, can_reuse, statement_data)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        crypto.randomUUID(),
+        userId,
+        source,
+        projectId,
+        clientId,
+        status,
+        active,
+        reuse,
+        JSON.stringify({ simulated: true }),
+      ],
+    );
+  }
+  if (source === 'PROJECT_SYSTEM') organisations.reconcileMemberships(userId);
+  return findAuthorityStatement({ userId, source, projectId, clientId });
+}
+
+async function listUsers() {
+  const rows = all('SELECT id FROM users ORDER BY full_name ASC');
+  return Promise.all(
+    rows.map(async ({ id }) => ({
+      ...(await findUserById(id)),
+      affiliation: organisations.findAffiliation(id),
+      memberships: organisations.listMemberships(id),
+      authorities: await listAuthorityStatements(id),
+      suspensions: all(
+        `SELECT * FROM suspensions
+         WHERE user_id = ? AND status = 'ACTIVE'
+           AND (expires_at IS NULL OR datetime(expires_at) > datetime('now'))
+         ORDER BY created_at DESC`,
+        [id],
+      ).map(mapSuspensionRow),
+    })),
+  );
+}
+
 module.exports = {
+  organisations,
+  findSuspensionById,
+  liftSuspension,
+  listAuthorityStatements,
+  setAuthorityStatement,
+  listUsers,
   findUserById,
   findAuthorityStatement,
   findActiveSuspensions,
