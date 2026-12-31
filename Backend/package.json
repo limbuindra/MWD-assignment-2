@@ -8,6 +8,8 @@
     "start": "node src/server.js",
     "migrate": "node src/db/migrate.js",
     "seed": "node src/db/seed.js",
+    "seed:demo": "node src/db/seedDemo.js",
+    "setup": "npm run migrate && npm run seed && npm run seed:demo",
     "test": "node --test tests/*.test.js"
   },
   "keywords": [],

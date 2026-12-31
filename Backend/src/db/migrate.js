@@ -36,11 +36,15 @@ function runMigrations() {
   }
 }
 
-try {
-  runMigrations();
-} catch (err) {
-  console.error('Migration failed:', err);
-  process.exitCode = 1;
-} finally {
-  closeDb();
+if (require.main === module) {
+  try {
+    runMigrations();
+  } catch (err) {
+    console.error('Migration failed:', err);
+    process.exitCode = 1;
+  } finally {
+    closeDb();
+  }
 }
+
+module.exports = { runMigrations };
