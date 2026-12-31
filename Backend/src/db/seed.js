@@ -2,6 +2,13 @@ const crypto = require('node:crypto');
 const { get, run, transaction, closeDb } = require('../config/db');
 const { hashPassword } = require('../utils/password');
 const { ROLES, SEED_USERS } = require('./seeds/rolesAndUsers');
+const {
+  findAffiliation,
+  reconcileMemberships,
+  setAffiliation,
+} = require('../modules/identity/organisation.repository');
+
+const ORGANISATION_BY_EMPLOYMENT = { PARTNER: 'PTR-001', CLIENT: 'CLT-001' };
 
 const DEFAULT_PASSWORD = process.env.SEED_DEFAULT_PASSWORD || 'Password123!';
 
@@ -137,6 +144,15 @@ async function seedAuth() {
           ],
         );
       }
+
+      reconcileMemberships(userId);
+      if (!findAffiliation(userId)) {
+        setAffiliation({
+          userId,
+          organisationId: ORGANISATION_BY_EMPLOYMENT[u.hr?.employmentType] || 'ORG-ASTERION',
+          role: ROLES.find((r) => r.code === u.roles[0]).name,
+        });
+      }
     }
 
     for (const u of SEED_USERS) {
@@ -169,11 +185,15 @@ async function seedAuth() {
   console.log(`Seeded ${ROLES.length} roles and ${SEED_USERS.length} users into SQLite.`);
 }
 
-seedAuth()
-  .catch((err) => {
-    console.error('Seed failed:', err);
-    process.exitCode = 1;
-  })
-  .finally(() => {
-    closeDb();
-  });
+if (require.main === module) {
+  seedAuth()
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exitCode = 1;
+    })
+    .finally(() => {
+      closeDb();
+    });
+}
+
+module.exports = { seedAuth };
