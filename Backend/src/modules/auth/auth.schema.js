@@ -1,7 +1,5 @@
 const { z } = require('zod');
-const { ROLE_PERMISSION_MAP } = require('../../config/permissions');
-
-const roleCodes = Object.keys(ROLE_PERMISSION_MAP);
+const { SIGNUP_ROLES } = require('../../config/permissions');
 
 const loginSchema = z.object({
   body: z.object({
@@ -17,7 +15,7 @@ const signupSchema = z.object({
     fullName: z.string().trim().min(2).max(150),
     email: z.string().trim().email(),
     password: z.string().min(8, 'Password must be at least 8 characters'),
-    roleCode: z.enum(roleCodes).default('FIELD_ENGINEER'),
+    roleCode: z.enum(SIGNUP_ROLES, 'Choose a role that is open for sign-up').default('FIELD_ENGINEER'),
   }),
   query: z.any().optional(),
   params: z.any().optional(),

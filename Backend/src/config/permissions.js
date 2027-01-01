@@ -80,6 +80,12 @@ const ROLE_PERMISSION_MAP = Object.freeze({
   ],
 });
 
+// Roles with oversight of other people or every project cannot be self-assigned at sign-up.
+const PRIVILEGED_ROLES = ['SECURITY_ADMINISTRATOR', 'DIRECTOR'];
+const SIGNUP_ROLES = Object.freeze(
+  Object.keys(ROLE_PERMISSION_MAP).filter((code) => !PRIVILEGED_ROLES.includes(code)),
+);
+
 function getPermissionsForRoles(roleCodes = []) {
   const perms = new Set();
   for (const code of roleCodes) {
@@ -100,6 +106,7 @@ function hasAnyPermission(roleCodes, requiredPermissions = []) {
 
 module.exports = {
   ROLE_PERMISSION_MAP,
+  SIGNUP_ROLES,
   getPermissionsForRoles,
   hasAnyPermission,
 };

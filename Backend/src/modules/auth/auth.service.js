@@ -1,7 +1,7 @@
 const ApiError = require('../../utils/ApiError');
 const { hashPassword, verifyPassword } = require('../../utils/password');
 const { signToken } = require('../../utils/jwt');
-const { getPermissionsForRoles } = require('../../config/permissions');
+const { SIGNUP_ROLES, getPermissionsForRoles } = require('../../config/permissions');
 const defaultAuthRepository = require('./auth.repository');
 const defaultIdentityRepository = require('../identity/identity.repository');
 
@@ -185,8 +185,10 @@ function createAuthService({
       return toPublicUser(user);
     },
 
+    /** Roles offered on the sign-up form. */
     async listRoles() {
-      return authRepository.listRoles();
+      const roles = await authRepository.listRoles();
+      return roles.filter((role) => SIGNUP_ROLES.includes(role.code));
     },
   };
 }
