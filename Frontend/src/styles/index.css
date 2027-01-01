@@ -277,6 +277,8 @@ input[type='radio'] {
 .brand {
   font-size: 1.125rem;
   letter-spacing: -0.01em;
+    text-align: center;
+
 }
 
 .brand b {
@@ -745,48 +747,32 @@ form .note {
 
 .auth {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  place-items: center;
   min-height: 100dvh;
+  padding: 32px 16px;
 }
 
-.auth-intro {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 48px;
-  background: #0d3f41;
-  color: #eaf4f2;
-}
-
-.auth-intro .brand b {
-  color: #8fd8d1;
-}
-
-.auth-intro p.lead {
-  max-width: 18ch;
-  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.auth-intro p.support {
-  max-width: 48ch;
-  color: #b9d6d2;
-}
-
-.auth-form {
+.auth-card {
   display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: 48px 24px;
+  gap: 24px;
+  width: min(420px, 100%);
+  padding: 36px 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
-.auth-form > div {
+.auth-card header {
   display: grid;
-  gap: 20px;
-  width: min(380px, 100%);
+  gap: 12px;
+}
+
+.auth-card form > button {
+  width: 100%;
+}
+
+.auth-switch {
+  text-align: right;
 }
 
 @media (max-width: 860px) {
@@ -824,23 +810,12 @@ form .note {
     padding: 24px 16px 72px;
   }
 
-  .version-layout,
-  .auth {
+  .version-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .auth {
-    grid-template-rows: auto 1fr;
-  }
-
-  .auth-intro {
-    gap: 20px;
-    padding: 24px;
-  }
-
-  .auth-form {
-    align-content: start;
-    padding-top: 32px;
+  .auth-card {
+    padding: 28px 20px;
   }
 
   input,
