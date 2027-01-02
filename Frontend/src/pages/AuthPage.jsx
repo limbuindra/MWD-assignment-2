@@ -5,20 +5,20 @@ import { useAuth } from '../hooks/useAuth'
 import { apiRequest } from '../lib/api'
 
 // Accounts created by `npm run seed`; offered in development builds only.
-// const DEMO_ACCOUNTS = import.meta.env.DEV
-//   ? [
-//       ['project.manager', 'Project Manager'],
-//       ['field.engineer', 'Field Engineer'],
-//       ['knowledge.author', 'Knowledge Author'],
-//       ['reviewer', 'Reviewer'],
-//       ['knowledge.steward', 'Knowledge Steward'],
-//       ['specialist', 'Specialist'],
-//       ['client.rep', 'Client Representative'],
-//       ['partner.user', 'Partner User'],
-//       ['security.admin', 'Security Administrator'],
-//       ['director', 'Director'],
-//     ]
-//   : []
+const DEMO_ACCOUNTS = import.meta.env.DEV
+  ? [
+      ['project.manager', 'Project Manager'],
+      ['field.engineer', 'Field Engineer'],
+      ['knowledge.author', 'Knowledge Author'],
+      ['reviewer', 'Reviewer'],
+      ['knowledge.steward', 'Knowledge Steward'],
+      ['specialist', 'Specialist'],
+      ['client.rep', 'Client Representative'],
+      ['partner.user', 'Partner User'],
+      ['security.admin', 'Security Administrator'],
+      ['director', 'Director'],
+    ]
+  : []
 
 export function AuthPage({ mode }) {
   const { login, register } = useAuth()

@@ -5,6 +5,14 @@ import { useQueue } from '../../hooks/useQueue'
 import { plural } from '../../lib/format'
 import { NAV_ITEMS } from './navigation'
 
+/** "Dr. Priya Nair" becomes "PN". */
+function initials(fullName) {
+  const names = fullName.split(/\s+/).filter((name) => name && !name.endsWith('.'))
+  const first = names[0]?.[0] || ''
+  const last = names.length > 1 ? names.at(-1)[0] : ''
+  return (first + last).toUpperCase()
+}
+
 export function Layout() {
   const { user, can, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -16,40 +24,47 @@ export function Layout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar">
-        <div className="brand-row">
-          <span className="brand">
-            Asterion <b>Nexus</b>
-          </span>
-          <button
-            type="button"
-            className="menu-button"
-            aria-expanded={menuOpen}
-            aria-controls="site-nav"
-            onClick={() => setMenuOpen((open) => !open)}
+      <header className="topbar">
+        <button
+          type="button"
+          className="menu-button"
+          aria-expanded={menuOpen}
+          aria-controls="site-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          Menu
+        </button>
+        <span className="brand">
+          Asterion <b>Nexus</b>
+        </span>
+        <div className="account">
+          <NavLink
+            to="/my-access"
+            className="profile"
+            aria-label={`${user.fullName}, my access`}
+            onClick={closeMenu}
           >
-            Menu
+            <span className="avatar" aria-hidden="true">
+              {initials(user.fullName)}
+            </span>
+            <span className="profile-name">{user.fullName}</span>
+          </NavLink>
+          <button type="button" className="link" onClick={logout}>
+            Sign out
           </button>
         </div>
-        <div id="site-nav" className={menuOpen ? 'nav-body open' : 'nav-body'}>
-          <nav aria-label="Main">
-            {items.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={closeMenu}>
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="account">
-            <strong>{user.fullName}</strong>
-            <span className="muted">{user.roleNames.join(', ')}</span>
-            <NavLink to="/my-access" onClick={closeMenu}>
-              My access
+      </header>
+      <aside id="site-nav" className={menuOpen ? 'sidebar open' : 'sidebar'}>
+        <span className="brand">
+          Asterion <b>Nexus</b>
+        </span>
+        <nav aria-label="Main">
+          {items.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={closeMenu}>
+              {item.label}
             </NavLink>
-            <button type="button" className="link" onClick={logout}>
-              Sign out
-            </button>
-          </div>
-        </div>
+          ))}
+        </nav>
       </aside>
       <main id="main" tabIndex={-1}>
         <QueueBanner />
